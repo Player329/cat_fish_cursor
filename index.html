@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#d9f8f7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>橘猫</title>
+    <link rel="manifest" href="./manifest.json" />
+    <style>
+      :root {
+        --eye-x: 0px;
+        --eye-y: 0px;
+        --fish-x: -120px;
+        --fish-y: -120px;
+        --fish-opacity: 0;
+        --tilt-x: 0deg;
+        --tilt-y: 0deg;
+        --press-scale: 1;
+        color-scheme: light;
+        font-family: ui-rounded, "SF Pro Rounded", "Hiragino Sans", system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.95) 0 18%, transparent 46%),
+          linear-gradient(160deg, #f7fffd 0%, #d5f8f7 42%, #ffe2c6 100%);
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        touch-action: none;
+        user-select: none;
+      }
+
+      @media (pointer: fine) {
+        body,
+        body * {
+          cursor: none;
+        }
+      }
+
+      .stage {
+        position: relative;
+        width: min(96vw, 78vh, 780px);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        perspective: 900px;
+      }
+
+      .cat {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform:
+          rotateX(var(--tilt-y))
+          rotateY(var(--tilt-x))
+          scale(var(--press-scale));
+        transform-style: preserve-3d;
+        transition: transform 180ms ease;
+        filter: drop-shadow(0 28px 32px rgba(177, 102, 40, 0.22));
+      }
+
+      .head {
+        position: absolute;
+        z-index: 4;
+        left: 12%;
+        top: -4%;
+        width: 76%;
+        aspect-ratio: 1;
+      }
+
+      .head img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+
+      .body {
+        position: absolute;
+        z-index: 2;
+        left: 2%;
+        top: 28%;
+        width: 96%;
+        height: 72%;
+        filter: drop-shadow(0 18px 22px rgba(163, 86, 30, 0.14));
+      }
+
+      .body img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center bottom;
+        transform: scaleX(1.045);
+        transform-origin: center bottom;
+        pointer-events: none;
+      }
+
+      .torso {
+        position: absolute;
+        left: 17%;
+        top: 1%;
+        width: 66%;
+        height: 80%;
+        border-radius: 48% 48% 42% 42% / 42% 42% 56% 56%;
+        background:
+          repeating-linear-gradient(96deg, transparent 0 3.5%, rgba(255, 235, 192, 0.18) 4% 5%, transparent 5.5% 9%),
+          radial-gradient(circle at 48% 12%, rgba(255, 235, 190, 0.98) 0 13%, transparent 43%),
+          radial-gradient(ellipse at 50% 38%, #ffd18a 0 26%, #f49c40 62%, #d97023 100%);
+        box-shadow:
+          inset 16px -10px 24px rgba(156, 71, 16, 0.19),
+          inset -16px -8px 24px rgba(199, 104, 23, 0.17);
+      }
+
+      .torso::before,
+      .torso::after {
+        content: "";
+        position: absolute;
+        top: 22%;
+        width: 20%;
+        height: 46%;
+        border-radius: 50%;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 18%, rgba(158, 70, 17, 0.22) 20% 28%, transparent 30% 42%),
+          linear-gradient(#f6a34a, #dc7322);
+        filter: blur(0.2px);
+        opacity: 0.9;
+      }
+
+      .torso::before {
+        left: 4%;
+        transform: rotate(14deg);
+      }
+
+      .torso::after {
+        right: 4%;
+        transform: rotate(-14deg);
+      }
+
+      .belly {
+        position: absolute;
+        left: 30%;
+        top: 0;
+        width: 40%;
+        height: 78%;
+        border-radius: 48% 48% 40% 40%;
+        background:
+          repeating-linear-gradient(90deg, transparent 0 6%, rgba(255, 255, 245, 0.44) 7% 8%, transparent 9% 14%),
+          radial-gradient(ellipse at 50% 14%, rgba(255, 255, 248, 0.96) 0 28%, transparent 62%),
+          linear-gradient(#fff7e4, #ffe2ad 58%, rgba(244, 148, 55, 0.18));
+        opacity: 0.96;
+      }
+
+      .belly::before,
+      .belly::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        width: 58%;
+        height: 18%;
+        border-radius: 0 0 50% 50%;
+        border-bottom: 2px solid rgba(255, 248, 224, 0.56);
+        transform: translateX(-50%);
+      }
+
+      .belly::before {
+        top: 20%;
+      }
+
+      .belly::after {
+        top: 38%;
+        width: 46%;
+      }
+
+      .hind-leg {
+        position: absolute;
+        top: 44%;
+        width: 31%;
+        height: 35%;
+        border-radius: 58% 58% 34% 34% / 44% 44% 56% 56%;
+        background:
+          repeating-linear-gradient(4deg, transparent 0 18%, rgba(159, 70, 19, 0.24) 20% 25%, transparent 27% 40%),
+          radial-gradient(circle at 50% 20%, #ffc774 0 18%, transparent 48%),
+          linear-gradient(155deg, #f9aa52, #e47b25 72%);
+      }
+
+      .hind-leg.left {
+        left: 11%;
+        transform: rotate(-11deg);
+      }
+
+      .hind-leg.right {
+        right: 11%;
+        transform: rotate(11deg);
+      }
+
+      .front-leg {
+        position: absolute;
+        z-index: 2;
+        top: 36%;
+        width: 14.5%;
+        height: 43%;
+        border-radius: 46% 46% 28% 28%;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 17%, rgba(159, 70, 18, 0.26) 18% 24%, transparent 25% 35%),
+          repeating-linear-gradient(92deg, transparent 0 14%, rgba(255, 226, 171, 0.18) 15% 17%, transparent 18% 26%),
+          linear-gradient(100deg, #ffd28e, #ed8b31 66%, #d86b22);
+        box-shadow:
+          inset -7px 0 13px rgba(150, 68, 17, 0.13),
+          inset 5px 0 12px rgba(255, 232, 187, 0.18);
+      }
+
+      .front-leg.left {
+        left: 34.8%;
+        transform: rotate(-2deg);
+      }
+
+      .front-leg.right {
+        right: 34.8%;
+        transform: rotate(2deg);
+      }
+
+      .paw {
+        position: absolute;
+        z-index: 3;
+        top: 75%;
+        width: 20%;
+        height: 17%;
+        border-radius: 46% 46% 38% 38%;
+        background:
+          radial-gradient(circle at 28% 34%, rgba(255, 255, 248, 0.92) 0 10%, transparent 11%),
+          radial-gradient(circle at 50% 28%, rgba(255, 255, 248, 0.9) 0 10%, transparent 11%),
+          radial-gradient(circle at 72% 34%, rgba(255, 255, 248, 0.88) 0 10%, transparent 11%),
+          radial-gradient(circle at 50% 22%, #fff5df 0 34%, #ffd598 72%, #e8923f 100%);
+        box-shadow: inset 0 -5px 9px rgba(151, 69, 18, 0.14);
+      }
+
+      .paw::before,
+      .paw::after {
+        content: "";
+        position: absolute;
+        top: 28%;
+        width: 1px;
+        height: 52%;
+        background: rgba(138, 61, 18, 0.28);
+      }
+
+      .paw::before {
+        left: 38%;
+      }
+
+      .paw::after {
+        right: 38%;
+      }
+
+      .paw.left {
+        left: 30.8%;
+      }
+
+      .paw.right {
+        right: 30.8%;
+      }
+
+      .tail {
+        position: absolute;
+        z-index: 0;
+        right: 0;
+        left: auto;
+        bottom: 13%;
+        width: 28%;
+        height: 52%;
+        border-radius: 56% 60% 48% 52% / 62% 70% 34% 42%;
+        background:
+          repeating-linear-gradient(92deg, transparent 0 15%, rgba(159, 70, 18, 0.24) 16% 22%, transparent 23% 34%),
+          repeating-linear-gradient(8deg, transparent 0 7%, rgba(255, 227, 176, 0.18) 8% 9%, transparent 10% 16%),
+          linear-gradient(110deg, #e9822d 0%, #ffc06b 45%, #df7928 100%);
+        transform: rotate(18deg);
+        box-shadow:
+          inset 12px -7px 16px rgba(142, 63, 15, 0.16),
+          0 8px 18px rgba(163, 86, 30, 0.14);
+      }
+
+      .body-shadow {
+        position: absolute;
+        left: 13%;
+        right: 12%;
+        bottom: 2%;
+        height: 11%;
+        border-radius: 50%;
+        background: rgba(162, 97, 40, 0.12);
+        filter: blur(12px);
+      }
+
+      .stripe {
+        position: absolute;
+        z-index: 3;
+        height: 3.5%;
+        border-radius: 999px;
+        background: rgba(171, 78, 22, 0.32);
+        filter: blur(0.4px);
+      }
+
+      .stripe.s1 {
+        left: 19%;
+        top: 22%;
+        width: 16%;
+        transform: rotate(16deg);
+      }
+
+      .stripe.s2 {
+        right: 19%;
+        top: 22%;
+        width: 16%;
+        transform: rotate(-16deg);
+      }
+
+      .stripe.s3 {
+        left: 20%;
+        top: 34%;
+        width: 13%;
+        transform: rotate(12deg);
+      }
+
+      .stripe.s4 {
+        right: 20%;
+        top: 34%;
+        width: 13%;
+        transform: rotate(-12deg);
+      }
+
+      .stripe.s5 {
+        left: 22%;
+        top: 47%;
+        width: 10%;
+        transform: rotate(9deg);
+      }
+
+      .stripe.s6 {
+        right: 22%;
+        top: 47%;
+        width: 10%;
+        transform: rotate(-9deg);
+      }
+
+      .fur-tuft {
+        position: absolute;
+        z-index: 3;
+        width: 11%;
+        height: 18%;
+        border-radius: 50% 50% 42% 42%;
+        background: linear-gradient(#fff2d0, rgba(255, 201, 123, 0.2));
+        clip-path: polygon(50% 0, 62% 34%, 80% 8%, 70% 48%, 98% 30%, 72% 66%, 90% 100%, 50% 76%, 10% 100%, 28% 66%, 2% 30%, 30% 48%, 20% 8%, 38% 34%);
+        opacity: 0.72;
+      }
+
+      .fur-tuft.chest-left {
+        left: 39%;
+        top: 20%;
+        transform: rotate(-10deg);
+      }
+
+      .fur-tuft.chest-right {
+        right: 39%;
+        top: 20%;
+        transform: rotate(10deg);
+      }
+
+      .fur-tuft.side-left {
+        left: 12%;
+        top: 34%;
+        width: 9%;
+        height: 16%;
+        background: linear-gradient(#f5a44d, rgba(229, 119, 36, 0.14));
+        transform: rotate(-22deg);
+      }
+
+      .fur-tuft.side-right {
+        right: 12%;
+        top: 34%;
+        width: 9%;
+        height: 16%;
+        background: linear-gradient(#f5a44d, rgba(229, 119, 36, 0.14));
+        transform: rotate(22deg);
+      }
+
+      .eye {
+        position: absolute;
+        width: 16.9%;
+        height: 17.25%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 34%, #ffffff 0 34%, #fff8e8 76%, #f5dfbc 100%);
+        overflow: hidden;
+        box-shadow:
+          inset 0 2px 8px rgba(102, 55, 24, 0.1),
+          0 1px 3px rgba(82, 35, 10, 0.08);
+      }
+
+      .eye.left {
+        left: 24.02%;
+        top: 44.82%;
+      }
+
+      .eye.right {
+        right: 24.02%;
+        top: 44.82%;
+      }
+
+      .ball {
+        position: absolute;
+        width: 58%;
+        aspect-ratio: 1;
+        top: 55.2%;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 41% 35%, #ffef9a 0 12%, #ffb02c 34%, #a04b06 69%, #3b1302 100%);
+        border: clamp(2px, 0.28vw, 4px) solid #371104;
+        transform: translate(calc(-50% + var(--eye-x)), calc(-50% + var(--eye-y)));
+        transition: transform 120ms cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .left .ball {
+        left: 56%;
+      }
+
+      .right .ball {
+        left: 44%;
+      }
+
+      .pupil {
+        position: absolute;
+        inset: 18%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 74%, #24100a 0 20%, #050202 68%);
+      }
+
+      .shine {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.94);
+        filter: blur(0.2px);
+      }
+
+      .shine.large {
+        width: 21%;
+        height: 21%;
+        left: 18%;
+        top: 17%;
+      }
+
+      .shine.small {
+        width: 13%;
+        height: 13%;
+        right: 21%;
+        top: 17%;
+        opacity: 0.9;
+      }
+
+      .blink {
+        position: absolute;
+        inset: -2%;
+        border-radius: 50%;
+        background: linear-gradient(#f59b3a, #f27f2b);
+        transform: translateY(-112%);
+        transition: transform 120ms ease;
+      }
+
+      .is-blinking .blink {
+        transform: translateY(0);
+      }
+
+      .touch-glow {
+        position: fixed;
+        width: 92px;
+        height: 92px;
+        left: var(--glow-x, -200px);
+        top: var(--glow-y, -200px);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 168, 77, 0.24), transparent 64%);
+        transform: translate(-50%, -50%);
+        opacity: var(--glow-opacity, 0);
+        transition: opacity 180ms ease;
+        pointer-events: none;
+      }
+
+      .fish-cursor {
+        position: fixed;
+        z-index: 20;
+        left: var(--fish-x);
+        top: var(--fish-y);
+        width: clamp(42px, 8vmin, 68px);
+        height: clamp(42px, 8vmin, 68px);
+        display: grid;
+        place-items: center;
+        font-size: clamp(36px, 7vmin, 60px);
+        line-height: 1;
+        transform: translate(-46%, -50%) rotate(-10deg);
+        opacity: var(--fish-opacity);
+        filter: drop-shadow(0 8px 10px rgba(78, 46, 18, 0.18));
+        pointer-events: none;
+        transition: opacity 120ms ease, transform 120ms ease;
+      }
+
+      .fish-cursor.is-pressed {
+        transform: translate(-46%, -50%) rotate(-18deg) scale(0.94);
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        .fish-cursor {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" aria-label="橘猫头像互动">
+      <section class="cat" id="cat">
+        <div class="body" aria-hidden="true">
+          <img src="./assets/body.png" alt="" draggable="false" />
+        </div>
+
+        <div class="head">
+          <img src="./assets/cat.png" alt="橘猫头像" draggable="false" />
+          <div class="eye left" aria-hidden="true">
+            <div class="ball">
+              <div class="pupil"></div>
+              <div class="shine large"></div>
+              <div class="shine small"></div>
+            </div>
+            <div class="blink"></div>
+          </div>
+          <div class="eye right" aria-hidden="true">
+            <div class="ball">
+              <div class="pupil"></div>
+              <div class="shine large"></div>
+              <div class="shine small"></div>
+            </div>
+            <div class="blink"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="touch-glow" aria-hidden="true"></div>
+    <div class="fish-cursor" aria-hidden="true">🐟</div>
+    <script>
+      const root = document.documentElement;
+      const cat = document.querySelector("#cat");
+      const stage = document.querySelector(".stage");
+      const fishCursor = document.querySelector(".fish-cursor");
+      let pointerActive = false;
+      let idleTimer = 0;
+
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+      function setLook(clientX, clientY) {
+        const rect = stage.getBoundingClientRect();
+        const eye = document.querySelector(".eye");
+        const eyeRect = eye.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dx = (clientX - centerX) / (rect.width / 2);
+        const dy = (clientY - centerY) / (rect.height / 2);
+        const distance = Math.hypot(dx, dy) || 1;
+        const strength = clamp(distance, 0, 1);
+        const unitX = dx / distance;
+        const unitY = dy / distance;
+        const ballDiameter = eyeRect.width * 0.58;
+        const maxEyeX = Math.max(0, (eyeRect.width - ballDiameter) / 2 - 2);
+        const maxEyeY = Math.max(0, (eyeRect.height - ballDiameter) / 2 - 2);
+        const eyeX = unitX * maxEyeX * strength;
+        const eyeY = unitY * maxEyeY * strength;
+        const tiltX = clamp(dx * 6, -6, 6);
+        const tiltY = clamp(-dy * 4, -4, 4);
+
+        root.style.setProperty("--eye-x", `${eyeX}px`);
+        root.style.setProperty("--eye-y", `${eyeY}px`);
+        root.style.setProperty("--tilt-x", `${tiltX}deg`);
+        root.style.setProperty("--tilt-y", `${tiltY}deg`);
+        root.style.setProperty("--glow-x", `${clientX}px`);
+        root.style.setProperty("--glow-y", `${clientY}px`);
+        root.style.setProperty("--glow-opacity", pointerActive ? "1" : "0.55");
+        root.style.setProperty("--fish-x", `${clientX}px`);
+        root.style.setProperty("--fish-y", `${clientY}px`);
+        root.style.setProperty("--fish-opacity", "1");
+
+        clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(resetLook, 1800);
+      }
+
+      function resetLook() {
+        if (pointerActive) return;
+        root.style.setProperty("--eye-x", "0px");
+        root.style.setProperty("--eye-y", "0px");
+        root.style.setProperty("--tilt-x", "0deg");
+        root.style.setProperty("--tilt-y", "0deg");
+        root.style.setProperty("--press-scale", "1");
+        root.style.setProperty("--glow-opacity", "0");
+      }
+
+      window.addEventListener("pointerdown", (event) => {
+        pointerActive = true;
+        fishCursor.classList.add("is-pressed");
+        root.style.setProperty("--press-scale", "0.985");
+        setLook(event.clientX, event.clientY);
+      });
+
+      window.addEventListener("pointermove", (event) => {
+        setLook(event.clientX, event.clientY);
+      });
+
+      window.addEventListener("pointerup", () => {
+        pointerActive = false;
+        fishCursor.classList.remove("is-pressed");
+        window.setTimeout(resetLook, 220);
+      });
+
+      window.addEventListener("pointercancel", () => {
+        pointerActive = false;
+        fishCursor.classList.remove("is-pressed");
+        resetLook();
+      });
+
+      window.addEventListener("pointerleave", () => {
+        pointerActive = false;
+        fishCursor.classList.remove("is-pressed");
+        root.style.setProperty("--fish-opacity", "0");
+      });
+
+      window.addEventListener("blur", () => {
+        pointerActive = false;
+        fishCursor.classList.remove("is-pressed");
+        root.style.setProperty("--fish-opacity", "0");
+        resetLook();
+      });
+
+      window.addEventListener("deviceorientation", (event) => {
+        if (pointerActive) return;
+        const gamma = clamp(event.gamma || 0, -24, 24) / 24;
+        const beta = clamp((event.beta || 0) - 42, -24, 24) / 24;
+        const eye = document.querySelector(".eye");
+        const eyeRect = eye.getBoundingClientRect();
+        const ballDiameter = eyeRect.width * 0.58;
+        const maxEyeX = Math.max(0, (eyeRect.width - ballDiameter) / 2 - 2);
+        const maxEyeY = Math.max(0, (eyeRect.height - ballDiameter) / 2 - 2);
+        root.style.setProperty("--eye-x", `${gamma * maxEyeX}px`);
+        root.style.setProperty("--eye-y", `${beta * maxEyeY}px`);
+        root.style.setProperty("--tilt-x", `${gamma * 4}deg`);
+        root.style.setProperty("--tilt-y", `${-beta * 3}deg`);
+      }, { passive: true });
+
+      function blink() {
+        cat.classList.add("is-blinking");
+        window.setTimeout(() => cat.classList.remove("is-blinking"), 130);
+        window.setTimeout(blink, 2600 + Math.random() * 3200);
+      }
+
+      window.setTimeout(blink, 1600);
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
